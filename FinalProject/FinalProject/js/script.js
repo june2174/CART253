@@ -14,12 +14,13 @@ const PLAYER_SCREEN_X = 260;
 const GRAVITY = 0.55;
 const MAX_FALL = 13;
 const FLOOR_Y = 400;   //temporary floor
+const CEIL_Y = 100;    //temporary ceiling
 
 let cam = { x: 0 };
 let player;
 
 function newPlayer(x, y) {
-    return { x: x, y: y, vx: 5, vy: 0, g: 1, grounded: false, angle: 0 };
+    return { x: x, y: y, vx: 5, vy: 0, g: 1, grounded: false, airflip: true, angle: 0 };
 }
 
 function setup() {
@@ -49,6 +50,11 @@ function draw() {
     //temporary ground
     stroke(255); strokeWeight(4);
     line(0, 400, 5000, 400);
+    strokeWeight(1);
+
+    //temporary ceiling
+    stroke(255); strokeWeight(4);
+    line(0, 100, 5000, 100);
     strokeWeight(1);
 
     drawSkier(player);   //draw the skier
@@ -118,11 +124,38 @@ function updatePlayer() {
     p.x += p.vx;
     p.y += p.vy;
 
-    if (p.y > FLOOR_Y) {
+    if (p.g === 1 && p.y > FLOOR_Y) {          //down gravity -> floor
         p.y = FLOOR_Y;
         p.vy = 0;
         p.grounded = true;
+        p.airFlip = true;
+    } else if (p.g === -1 && p.y < CEIL_Y) {   //up gravity -> ceiling
+        p.y = CEIL_Y;
+        p.vy = 0;
+        p.grounded = true;
+        p.airFlip = true;
     } else {
         p.grounded = false;
     }
+}
+
+function keyPressed() {
+    if (key === ' ') {
+        tryFlip();
+        return false;      //prevent spacebar scrolling the page
+    }
+}
+
+function tryFlip() {
+    const p = player;
+
+    //not on the ground and already used the air flip -> can't flip
+    if (!p.grounded && !p.airFlip) return;
+
+    //if airflip -> out of chance to flip again until grounded
+    if (!p.grounded) p.airFlip = false;
+
+    p.y -= p.g * 28;     //flip
+    p.g *= -1;
+    p.grounded = false;
 }
