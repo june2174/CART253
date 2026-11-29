@@ -11,12 +11,15 @@
 const W = 800;
 const H = 500;
 const PLAYER_SCREEN_X = 260;
+const GRAVITY = 0.55;
+const MAX_FALL = 13;
+const FLOOR_Y = 400;   //temporary floor
 
 let cam = { x: 0 };
 let player;
 
 function newPlayer(x, y) {
-    return { x: x, y: y, vx: 5, vy: 0 };
+    return { x: x, y: y, vx: 5, vy: 0, g: 1, grounded: false };
 }
 
 function setup() {
@@ -26,7 +29,7 @@ function setup() {
 
 function draw() {
     background(200, 225, 245);
-    player.x += player.vx; //forward
+    updatePlayer();
 
     const targetX = player.x - PLAYER_SCREEN_X;
     cam.x += (targetX - cam.x) * 0.15;
@@ -110,4 +113,20 @@ function drawSkier(p) {
     pop();
 
     pop();
+}
+
+function updatePlayer() {
+    const p = player;
+    p.vy += p.g * GRAVITY;
+    p.vy = constrain(p.vy, -MAX_FALL, MAX_FALL);
+    p.x += p.vx;
+    p.y += p.vy;
+
+    if (p.y > FLOOR_Y) {
+        p.y = FLOOR_Y;
+        p.vy = 0;
+        p.grounded = true;
+    } else {
+        p.grounded = false;
+    }
 }
