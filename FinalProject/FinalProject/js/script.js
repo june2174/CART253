@@ -10,7 +10,9 @@
 
 const W = 800;
 const H = 500;
+const PLAYER_SCREEN_X = 260;
 
+let cam = { x: 0 };
 let player;
 
 function newPlayer(x, y) {
@@ -24,8 +26,34 @@ function setup() {
 
 function draw() {
     background(200, 225, 245);
-    player.x += player.vx;      // 자동 전진
-    drawSkier(player);
+    player.x += player.vx; //forward
+
+    const targetX = player.x - PLAYER_SCREEN_X;
+    cam.x += (targetX - cam.x) * 0.15;
+
+    push();
+    translate(-cam.x, 0);
+    push();
+    translate(-cam.x, 0);
+
+    //reference point
+    stroke(100);
+    for (let x = 0; x < 5000; x += 200) {
+        line(x, 400, x, 350);
+        noStroke(); fill(80);
+        text(x, x + 4, 345);
+        stroke(100);
+    }
+
+    //temporary ground
+    stroke(255); strokeWeight(4);
+    line(0, 400, 5000, 400);
+    strokeWeight(1);
+
+    drawSkier(player);   //draw the skier
+    pop();
+
+    pop();
 }
 
 function drawSkier(p) {
