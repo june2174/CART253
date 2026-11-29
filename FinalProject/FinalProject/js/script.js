@@ -19,7 +19,7 @@ let cam = { x: 0 };
 let player;
 
 function newPlayer(x, y) {
-    return { x: x, y: y, vx: 5, vy: 0, g: 1, grounded: false };
+    return { x: x, y: y, vx: 5, vy: 0, g: 1, grounded: false, angle: 0 };
 }
 
 function setup() {
@@ -34,8 +34,6 @@ function draw() {
     const targetX = player.x - PLAYER_SCREEN_X;
     cam.x += (targetX - cam.x) * 0.15;
 
-    push();
-    translate(-cam.x, 0);
     push();
     translate(-cam.x, 0);
 
@@ -54,8 +52,6 @@ function draw() {
     strokeWeight(1);
 
     drawSkier(player);   //draw the skier
-    pop();
-
     pop();
 }
 
