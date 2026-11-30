@@ -162,6 +162,7 @@ function updatePlayer() {
     }
     if (!landed) p.grounded = false;
 
+    //slope gradient
     let targetAngle = 0;
     if (p.grounded) {
         const s = p.surf;
@@ -171,6 +172,24 @@ function updatePlayer() {
         targetAngle = atan(slope)
     }
     p.angle += (targetAngle - p.angle) * 0.25;
+
+    const bodyPoints = [[0, 8], [0, 18], [0, 26], [8, 14]];
+    for (const [dx, h] of bodyPoints) {
+        const bx = p.x + dx;
+        const by = p.y - p.g * h;
+        for (const s of slabs) {
+            if (bx < s.x1 || bx > s.x2) continue;
+            if (by > topAt(s, bx) && by < botAt(s, bx)) {
+                die('You hit the terrain!');
+                return;
+            }
+        }
+    }
+
+    if (p.y > H + 80 || p.y < - 80) {
+        die('You fall!')
+        return;
+    }
 }
 
 function keyPressed() {
@@ -251,4 +270,11 @@ function drawTerrain() {
         if (s.kind === 'ceil' || s.kind === 'float') line(s.x1, s.b1, s.x2, s.b2);
         strokeWeight(1);
     }
+}
+
+//temporary death function
+function die(cause) {
+    console.log(cause);
+    player = newPlayer(100, 200);
+    cam.x = player.x - PLAYER_SCREEN_X;
 }
