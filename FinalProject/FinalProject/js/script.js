@@ -155,11 +155,22 @@ function updatePlayer() {
             p.vy = 0;
             p.grounded = true;
             p.airFlip = true;
+            p.surf = s; //the slab the player is currently on
             landed = true;
             break;
         }
     }
     if (!landed) p.grounded = false;
+
+    let targetAngle = 0;
+    if (p.grounded) {
+        const s = p.surf;
+        const slope = (p.g === 1)
+            ? (s.t2 - s.t1) / (s.x2 - s.x1)
+            : (s.b2 - s.b1) / (s.x2 - s.x1);
+        targetAngle = atan(slope)
+    }
+    p.angle += (targetAngle - p.angle) * 0.25;
 }
 
 function keyPressed() {
