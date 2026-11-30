@@ -13,8 +13,8 @@ const H = 500;
 const PLAYER_SCREEN_X = 260;
 const GRAVITY = 0.55;
 const MAX_FALL = 13;
-const FLOOR_Y = 400;   //temporary floor
-const CEIL_Y = 100;    //temporary ceiling
+//const FLOOR_Y = 400;   //temporary floor
+//const CEIL_Y = 100;    //temporary ceiling
 
 let cam = { x: 0 };
 let player;
@@ -26,7 +26,7 @@ function newPlayer(x, y) {
 
 function setup() {
     createCanvas(W, H);
-    player = newPlayer(100, 300);
+    player = newPlayer(100, 200);
 
     //landform testing
     floorPath([[-400, 250], [800, 330], [1500, 390]]);
@@ -54,14 +54,14 @@ function draw() {
     }
 
     //temporary ground
-    stroke(255); strokeWeight(4);
-    line(0, 400, 5000, 400);
-    strokeWeight(1);
+    //stroke(255); strokeWeight(4);
+    //line(0, 400, 5000, 400);
+    //strokeWeight(1);
 
     //temporary ceiling
-    stroke(255); strokeWeight(4);
-    line(0, 100, 5000, 100);
-    strokeWeight(1);
+    //stroke(255); strokeWeight(4);
+    //line(0, 100, 5000, 100);
+    //strokeWeight(1);
 
     drawTerrain(); //draw the terrain
     drawSkier(player);   //draw the skier
@@ -128,22 +128,38 @@ function updatePlayer() {
     const p = player;
     p.vy += p.g * GRAVITY;
     p.vy = constrain(p.vy, -MAX_FALL, MAX_FALL);
+
+    const prevY = p.y;
+    const wasGrounded = p.grounded;
     p.x += p.vx;
     p.y += p.vy;
 
-    if (p.g === 1 && p.y > FLOOR_Y) {          //down gravity -> floor
-        p.y = FLOOR_Y;
-        p.vy = 0;
-        p.grounded = true;
-        p.airFlip = true;
-    } else if (p.g === -1 && p.y < CEIL_Y) {   //up gravity -> ceiling
-        p.y = CEIL_Y;
-        p.vy = 0;
-        p.grounded = true;
-        p.airFlip = true;
-    } else {
-        p.grounded = false;
+    let landed = false;
+    for (const s of slabs) {
+        if (p.x < s.x1 || p.x > s.x2) continue;
+        const sy = (p.g === 1) ? topAt(s, p.x) : botAt(s, p.x);
+
+        const snap = wasGrounded ? 18 : 0;
+        const tol = wasGrounded ? 18 : 6;
+
+        let passed;
+        if (p.g === 1) {
+            passed = (p.y >= sy - snap && prevY <= sy + tol);
+        }
+        else {
+            passed = (p.y <= sy + snap && prevY >= sy - tol);
+        }
+
+        if (passed) {
+            p.y = sy;
+            p.vy = 0;
+            p.grounded = true;
+            p.airFlip = true;
+            landed = true;
+            break;
+        }
     }
+    if (!landed) p.grounded = false;
 }
 
 function keyPressed() {
