@@ -18,6 +18,7 @@ const CEIL_Y = 100;    //temporary ceiling
 
 let cam = { x: 0 };
 let player;
+let slabs = [];
 
 function newPlayer(x, y) {
     return { x: x, y: y, vx: 5, vy: 0, g: 1, grounded: false, airflip: true, angle: 0 };
@@ -26,6 +27,11 @@ function newPlayer(x, y) {
 function setup() {
     createCanvas(W, H);
     player = newPlayer(100, 300);
+
+    //landform testing
+    floorPath([[-400, 250], [800, 330], [1500, 390]]);
+    ceilPath([[1150, 110], [2300, 75]]);
+    floating(1800, 2300, 250, 250, 30);
 }
 
 function draw() {
@@ -57,6 +63,7 @@ function draw() {
     line(0, 100, 5000, 100);
     strokeWeight(1);
 
+    drawTerrain(); //draw the terrain
     drawSkier(player);   //draw the skier
     pop();
 }
@@ -158,4 +165,63 @@ function tryFlip() {
     p.y -= p.g * 28;     //flip
     p.g *= -1;
     p.grounded = false;
+}
+
+//landscape
+function topAt(s, x) {
+    return s.t1 + (s.t2 - s.t1) * (x - s.x1) / (s.x2 - s.x1);
+}
+function botAt(s, x) {
+    return s.b1 + (s.b2 - s.b1) * (x - s.x1) / (s.x2 - s.x1);
+}
+
+function floorPath(pts) {
+    //floor slabs
+    for (let i = 0; i < pts.length - 1; i++) {
+        slabs.push({
+            x1: pts[i][0], x2: pts[i + 1][0],
+            t1: pts[i][1], t2: pts[i + 1][1],
+            b1: 900, b2: 900, kind: 'floor'
+        });
+    }
+}
+
+function ceilPath(pts) {
+    for (let i = 0; i < pts.length - 1; i++) {
+        slabs.push({
+            x1: pts[i][0], x2: pts[i + 1][0],
+            t1: -400, t2: -400,
+            b1: pts[i][1], b2: pts[i + 1][1], kind: 'ceil'
+        });
+    }
+}
+
+function floating(x1, x2, y1, y2, th) {
+    //top: y1 -> y2, bottom: y1 + th -> y2 + th
+    slabs.push({
+        x1: x1, x2: x2, t1: y1, t2: y2,
+        b1: y1 + th, b2: y2 + th, kind: 'float'
+    });
+}
+
+function drawTerrain() {
+    for (const s of slabs) {
+        //if values are out of screen, clamp them to avoid drawing too far
+        const ty1 = max(s.t1, -60), ty2 = max(s.t2, -60);
+        const by1 = min(s.b1, H + 60), by2 = min(s.b2, H + 60);
+
+        //colors
+        if (s.kind === 'floor') fill(208, 223, 240);
+        else if (s.kind === 'ceil') fill(72, 86, 122);
+        else fill(118, 136, 178);
+        noStroke();
+
+        quad(s.x1, ty1, s.x2, ty2, s.x2, by2, s.x1, by1);
+
+        // draw white lines on surfaces
+        stroke(255); strokeWeight(6);
+        if (s.kind === 'floor' || s.kind === 'float') line(s.x1, s.t1, s.x2, s.t2);
+        if (s.kind === 'ceil' || s.kind === 'float') line(s.x1, s.b1, s.x2, s.b2);
+        strokeWeight(1);
+    }
 }
