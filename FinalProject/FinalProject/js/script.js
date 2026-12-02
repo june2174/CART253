@@ -13,30 +13,59 @@ const H = 500;
 const PLAYER_SCREEN_X = 260;
 const GRAVITY = 0.55;
 const MAX_FALL = 13;
-//const FLOOR_Y = 400;   //temporary floor
-//const CEIL_Y = 100;    //temporary ceiling
+const MAX_LIVES = 3;
 
 let cam = { x: 0 };
 let player;
 let slabs = [];
+let game;
 
 function newPlayer(x, y) {
     return { x: x, y: y, vx: 5, vy: 0, g: 1, grounded: false, airflip: true, angle: 0 };
 }
 
-function setup() {
-    createCanvas(W, H);
-    player = newPlayer(100, 200);
+function newGame() {
+    slabs = [];
+    buildStage1();
+    game = { state: 'play', lives: MAX_LIVES, deadTimer: 0, deathCause: '' };
+    player = newPlayer(60, 200, 1);
+}
 
-    //landform testing
+function buildStage1() {
+    slabs = [];
     floorPath([[-400, 250], [800, 330], [1500, 390]]);
     ceilPath([[1150, 110], [2300, 75]]);
     floating(1800, 2300, 250, 250, 30);
 }
 
+function respawn() {
+    player = newPlayer(100, 200);
+    cam.x = player.x - PLAYER_SCREEN_X;
+    game.state = 'play';
+}
+
+function die(cause) {
+    if (gamestate !== 'play') return;
+    game.state = 'dead';
+    game.deadTimer = 70;
+    game.deathCause = cause;
+}
+
+function setup() {
+    createCanvas(W, H);
+    newGame();
+    game.state = 'title';
+    //player = newPlayer(100, 200);
+
+    //landform testing
+    //floorPath([[-400, 250], [800, 330], [1500, 390]]);
+    //ceilPath([[1150, 110], [2300, 75]]);
+    //floating(1800, 2300, 250, 250, 30);
+}
+
 function draw() {
     background(200, 225, 245);
-    updatePlayer();
+    updateGame();
 
     const targetX = player.x - PLAYER_SCREEN_X;
     cam.x += (targetX - cam.x) * 0.15;
@@ -64,8 +93,16 @@ function draw() {
     //strokeWeight(1);
 
     drawTerrain(); //draw the terrain
-    drawSkier(player);   //draw the skier
+    if (game.state !== 'dead') {
+        drawSkier(player);   //draw the skier
+    }
     pop();
+
+    drawUI();
+    if (game.state === 'title') drawTitle();
+    if (game.state === 'dead') drawDeadMsg();
+    if (game.state === 'gameover') drawGameOver();
+    if (game.state === 'pause') drawPause();
 }
 
 function drawSkier(p) {
@@ -122,6 +159,19 @@ function drawSkier(p) {
     pop();
 
     pop();
+}
+
+function updateGame() {
+    if (game.state === 'play') {
+        updatePlayer();
+    } else if (game.state === 'dead') {
+        game.deadTimer--;
+        if (game.deadTimer <= 0) {
+            game.lives--;
+            if (game.lives <= 0) game.state = 'gameover';
+            else respawn();
+        }
+    }
 }
 
 function updatePlayer() {
@@ -200,6 +250,8 @@ function keyPressed() {
 }
 
 function tryFlip() {
+    if (game.state !== 'play') return;
+
     const p = player;
 
     //not on the ground and already used the air flip -> can't flip
@@ -272,9 +324,64 @@ function drawTerrain() {
     }
 }
 
-//temporary death function
-function die(cause) {
-    console.log(cause);
-    player = newPlayer(100, 200);
-    cam.x = player.x - PLAYER_SCREEN_X;
+function drawUI() {
+    fill(0); noStroke(); textSize(16); textAlign(LEFT, TOP);
+    text('LIVES: ' + game.lives, 12, 12);
+}
+
+function drawTitle() {
+    fill(0, 0, 0, 120); rect(0, 0, W, H);
+    fill(255); textAlign(CENTER, CENTER);
+    textSize(44); text('GRAVITY SKI', W / 2, H / 2 - 40);
+    textSize(18); text('Click or press ENTER to start', W / 2, H / 2 + 20);
+    textSize(14); text('SPACE - Flip Gravity · R - Restart · P - Pause', W / 2, H / 2 + 50);
+}
+
+function drawDeadMsg() {
+    fill(255); textAlign(CENTER, CENTER); textSize(28);
+    text(game.deathCause, W / 2, H / 2);
+}
+
+function drawGameOver() {
+    fill(0, 0, 0, 150); rect(0, 0, W, H);
+    fill(255); textAlign(CENTER, CENTER);
+    textSize(44); text('GAME OVER', W / 2, H / 2 - 20);
+    textSize(18); text('Click or press ENTER to restart', W / 2, H / 2 + 30);
+}
+
+function drawPause() {
+    fill(0, 0, 0, 120); rect(0, 0, W, H);
+    fill(255); textAlign(CENTER, CENTER); textSize(36);
+    text('PAUSED', W / 2, H / 2);
+}
+
+//Start new game if the game is in title or gameover state
+function startIfWaiting() {
+    if (game.state === 'title' || game.state === 'gameover') {
+        newGame();
+        return true;
+    }
+    return false;
+}
+
+function mousePressed() {
+    startIfWaiting();
+}
+
+function keyPressed() {
+    if (key === ' ') {
+        if (!startIfWaiting() && game.state === 'play') tryFlip();
+        return false;
+    }
+    if (keyCode === ENTER) {
+        startIfWaiting();
+        return false;
+    }
+    if (key === 'r' || key === 'R') {
+        if (game.state !== 'title') newGame();
+    }
+    if (key === 'p' || key === 'P') {
+        if (game.state === 'play') game.state = 'pause';
+        else if (game.state === 'pause') game.state = 'play';
+    }
 }
