@@ -14,28 +14,61 @@ const PLAYER_SCREEN_X = 260;
 const GRAVITY = 0.55;
 const MAX_FALL = 13;
 const MAX_LIVES = 3;
+const FINISH_X = 7900;
 
 let cam = { x: 0 };
 let player;
 let slabs = [];
 let game;
+let obstacles = [];
+let checkpoints = [];
 
 function newPlayer(x, y) {
-    return { x: x, y: y, vx: 5, vy: 0, g: 1, grounded: false, airflip: true, angle: 0 };
+    return { x: x, y: y, vx: 5, vy: 0, g: 1, grounded: false, airFlip: true, angle: 0 };
 }
 
 function newGame() {
-    slabs = [];
     buildStage1();
     game = { state: 'play', lives: MAX_LIVES, deadTimer: 0, deathCause: '' };
-    player = newPlayer(60, 200, 1);
+    player = newPlayer(60, 200);
+    cam.x = player.x - PLAYER_SCREEN_X;
 }
 
 function buildStage1() {
     slabs = [];
-    floorPath([[-400, 250], [800, 330], [1500, 390]]);
-    ceilPath([[1150, 110], [2300, 75]]);
-    floating(1800, 2300, 250, 250, 30);
+    obstacles = [];
+    checkpoints = [];
+
+    // 1. Starting slope
+    const f1 = floorPath([[-400, 250], [300, 270], [800, 330], [1500, 390]]);
+
+    // 2. The first inversion
+    const c1 = ceilPath([[1150, 110], [1700, 90], [2300, 75], [2750, 70]]);
+    onBottom(c1, 2560, 'rock');
+    const f2 = floorPath([[2300, 330], [2900, 370], [3600, 410]]);
+    checkpoints.push({ x: 2480, group: f2, reached: false });
+    onTop(f2, 3420, 'tree');
+
+    // 3. Floating forest
+    const c2 = ceilPath([[3150, 80], [3550, 70], [3950, 85]]);
+    const a = floating(3800, 4350, 250, 255, 30);
+    onTop(a, 4250, 'tree');
+    const c3 = ceilPath([[4100, 70], [4450, 75], [4800, 95]]);
+    onBottom(c3, 4720, 'icicle');
+    const b = floating(4550, 5100, 265, 245, 30);
+    checkpoints.push({ x: 4660, group: b, reached: false });
+    onBottom(b, 4800, 'icicle');
+
+    // 4. The upside-down mountain
+    const c4 = ceilPath([[4950, 95], [5300, 60], [5600, 140], [5900, 70], [6050, 110]]);
+    const c = floating(5850, 6350, 300, 300, 30);
+    checkpoints.push({ x: 5990, group: c, reached: false });
+    onBottom(c, 6100, 'icicle');
+    const c5 = ceilPath([[6200, 100], [6600, 60], [7000, 150], [7300, 80]]);
+    onBottom(c5, 7160, 'rock');
+
+    // 5. Final jump
+    const f6 = floorPath([[6900, 380], [7400, 400], [8200, 400], [8700, 400]]);
 }
 
 function respawn() {
@@ -45,7 +78,7 @@ function respawn() {
 }
 
 function die(cause) {
-    if (gamestate !== 'play') return;
+    if (game.state !== 'play') return;
     game.state = 'dead';
     game.deadTimer = 70;
     game.deathCause = cause;
@@ -55,12 +88,6 @@ function setup() {
     createCanvas(W, H);
     newGame();
     game.state = 'title';
-    //player = newPlayer(100, 200);
-
-    //landform testing
-    //floorPath([[-400, 250], [800, 330], [1500, 390]]);
-    //ceilPath([[1150, 110], [2300, 75]]);
-    //floating(1800, 2300, 250, 250, 30);
 }
 
 function draw() {
@@ -81,16 +108,6 @@ function draw() {
         text(x, x + 4, 345);
         stroke(100);
     }
-
-    //temporary ground
-    //stroke(255); strokeWeight(4);
-    //line(0, 400, 5000, 400);
-    //strokeWeight(1);
-
-    //temporary ceiling
-    //stroke(255); strokeWeight(4);
-    //line(0, 100, 5000, 100);
-    //strokeWeight(1);
 
     drawTerrain(); //draw the terrain
     if (game.state !== 'dead') {
@@ -242,13 +259,6 @@ function updatePlayer() {
     }
 }
 
-function keyPressed() {
-    if (key === ' ') {
-        tryFlip();
-        return false;      //prevent spacebar scrolling the page
-    }
-}
-
 function tryFlip() {
     if (game.state !== 'play') return;
 
@@ -275,31 +285,42 @@ function botAt(s, x) {
 
 function floorPath(pts) {
     //floor slabs
+    const group = [];
+
     for (let i = 0; i < pts.length - 1; i++) {
-        slabs.push({
+        const s = {
             x1: pts[i][0], x2: pts[i + 1][0],
             t1: pts[i][1], t2: pts[i + 1][1],
             b1: 900, b2: 900, kind: 'floor'
-        });
+        };
+        slabs.push(s);
+        group.push(s);
     }
+    return group;
 }
 
 function ceilPath(pts) {
+    const group = [];
     for (let i = 0; i < pts.length - 1; i++) {
-        slabs.push({
+        const s = {
             x1: pts[i][0], x2: pts[i + 1][0],
             t1: -400, t2: -400,
             b1: pts[i][1], b2: pts[i + 1][1], kind: 'ceil'
-        });
+        };
+        slabs.push(s);
+        group.push(s);
     }
+    return group;
 }
 
 function floating(x1, x2, y1, y2, th) {
     //top: y1 -> y2, bottom: y1 + th -> y2 + th
-    slabs.push({
+    const s = {
         x1: x1, x2: x2, t1: y1, t2: y2,
         b1: y1 + th, b2: y2 + th, kind: 'float'
-    });
+    };
+    slabs.push(s);
+    return [s];
 }
 
 function drawTerrain() {
@@ -384,4 +405,21 @@ function keyPressed() {
         if (game.state === 'play') game.state = 'pause';
         else if (game.state === 'pause') game.state = 'play';
     }
+}
+
+//find the slab that contains the given x coordinate
+function slabAt(group, x) {
+    for (const s of group) if (x >= s.x1 && x <= s.x2) return s;
+    return group[0];
+}
+
+//dir = -1 for top, 1 for bottom
+function onTop(group, x, type) {
+    const s = slabAt(group, x);
+    obstacles.push({ type: type, x: x, y: topAt(s, x), dir: -1 });
+}
+
+function onBottom(group, x, type) {
+    const s = slabAt(group, x);
+    obstacles.push({ type: type, x: x, y: botAt(s, x), dir: 1 });
 }
