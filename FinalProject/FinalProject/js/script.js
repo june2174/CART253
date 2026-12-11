@@ -17,13 +17,21 @@ const MAX_LIVES = 3;
 const FINISH_X = 7900;
 const SPEED = [[0, 4.2], [1300, 5.0], [2500, 5.6], [3700, 4.8], [4900, 5.2], [5400, 6.8], [6100, 6.2], [7000, 7.2], [7900, 7.8]];
 
-let cam = { x: 0 };
+let cam = { x: 0, shake: 0 };
 let player;
 let slabs = [];
 let game;
 let obstacles = [];
 let checkpoints = [];
 let crystals = [];
+let flakes = [];
+let particles = [];
+let rings = [];
+let trail = [];
+let flipFx = 0;
+let gVisual = 1;
+let SCALE = 1;
+
 
 function newPlayer(x, y, g = 1) {
     return { x: x, y: y, vx: speedAt(x), vy: 0, g: g, grounded: false, airFlip: true, angle: 0 };
@@ -105,7 +113,8 @@ function setup() {
 }
 
 function draw() {
-    background(200, 225, 245);
+    gVisual += (player.g - gVisual) * 0.08;
+    drawBackground();
     updateGame();
 
     const targetX = player.x - PLAYER_SCREEN_X;
@@ -186,6 +195,17 @@ function drawSkier(p) {
     pop();
 
     pop();
+}
+
+function drawBackground() {
+    const t = (1 - gVisual) / 2;
+    const top = lerpColor(color(150, 200, 236), color(120, 128, 205), t);
+    const bot = lerpColor(color(236, 245, 252), color(226, 216, 246), t);
+    noStroke();
+    for (let y = 0; y < H; y += 5) {
+        fill(lerpColor(top, bot, y / H));   // 위→아래로 색 섞기
+        rect(0, y, W, 6);
+    }
 }
 
 function updateGame() {
