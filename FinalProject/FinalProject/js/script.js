@@ -206,6 +206,48 @@ function drawBackground() {
         fill(lerpColor(top, bot, y / H));   // 위→아래로 색 섞기
         rect(0, y, W, 6);
     }
+    drawMountains(0.08, 70, 0.004, color(255, 255, 255, 60 + t * 60), true, 11);
+    drawMountains(0.15, 180, 0.003, color(196, 214, 234), false, 3);
+    drawMountains(0.3, 120, 0.005, color(168, 190, 220), false, 7);
+    drawBgTrees(0.5);
+}
+
+function hash(n) {
+    const s = Math.sin(n * 127.1) * 43758.5453;
+    return s - Math.floor(s);
+}
+
+function drawMountains(par, amp, freq, col, upsideDown, seed) {
+    const ox = cam.x * par;
+    fill(col); noStroke();
+    beginShape();
+    vertex(0, upsideDown ? 0 : H);
+    for (let x = 0; x <= W; x += 10) {
+        const n = noise((x + ox) * freq, seed);
+        const peak = abs(sin((x + ox) * freq * 3 + seed)) * 0.3;
+        const h = (n * 0.8 + peak) * amp;
+        vertex(x, upsideDown ? h : H - 140 - h);
+    }
+    vertex(W, upsideDown ? 0 : H);
+    endShape(CLOSE);
+}
+
+function drawBgTrees(par) {
+    const spacing = 46;
+    const ox = cam.x * par;
+    const first = floor(ox / spacing);
+    noStroke();
+    for (let i = -1; i < W / spacing + 2; i++) {
+        const idx = first + i;
+        const x = idx * spacing - ox + hash(idx) * 30;
+        const h = 40 + hash(idx + 7) * 50;
+        const base = H - 70 + hash(idx + 3) * 30;
+        fill(80, 110, 145, 170);
+        triangle(x - h * 0.3, base, x + h * 0.3, base, x, base - h);
+        triangle(x - h * 0.24, base - h * 0.35, x + h * 0.24, base - h * 0.35, x, base - h * 1.15);
+    }
+    fill(222, 234, 246);
+    rect(0, H - 50, W, 50);
 }
 
 function updateGame() {
