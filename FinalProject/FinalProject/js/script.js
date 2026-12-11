@@ -23,14 +23,15 @@ let game;
 let obstacles = [];
 let checkpoints = [];
 
-function newPlayer(x, y) {
+function newPlayer(x, y, g = 1) {
     return { x: x, y: y, vx: 5, vy: 0, g: 1, grounded: false, airFlip: true, angle: 0 };
 }
 
 function newGame() {
     buildStage1();
-    game = { state: 'play', lives: MAX_LIVES, deadTimer: 0, deathCause: '' };
-    player = newPlayer(60, 200);
+    const start = slabs[0];
+    game = { state: 'play', lives: MAX_LIVES, deadTimer: 0, deathCause: '', cp: { x: 60, y: topAt(start, 60), g: 1 } };
+    player = newPlayer(game.cp.x, game.cp.y - 2, 1);
     cam.x = player.x - PLAYER_SCREEN_X;
 }
 
@@ -72,7 +73,8 @@ function buildStage1() {
 }
 
 function respawn() {
-    player = newPlayer(100, 200);
+    const cp = game.cp;
+    player = newPlayer(cp.x, cp.y - cp.g * 2, cp.g);
     cam.x = player.x - PLAYER_SCREEN_X;
     game.state = 'play';
 }
@@ -422,4 +424,23 @@ function onTop(group, x, type) {
 function onBottom(group, x, type) {
     const s = slabAt(group, x);
     obstacles.push({ type: type, x: x, y: botAt(s, x), dir: 1 });
+}
+
+function obstacleRect(o) {
+    const len = (o.type === 'tree') ? 64 : 44;
+    const hw = (o.type === 'tree') ? 15 : 16;
+    const y2 = o.y + o.dir * len;
+    return [o.x - hw, min(o.y, y2), o.x + hw, max(o.y, y2)];
+}
+
+function hitObstacle(o, cx, cy, cr) {
+    if (o.type === 'rock') {
+        const rx = o.x, ry = o.y + o.dir * 16;
+        return dist(cx, cy, rx, ry) < cr + 20;
+    }
+
+    const [x1, y1, x2, y2] = obstacleRect(o);
+    const nx = constrain(cx, x1, x2);
+    const ny = constrain(cy, y1, y2);
+    return dist(cx, cy, nx, ny) < cr;
 }
