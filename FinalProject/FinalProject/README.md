@@ -1,23 +1,17 @@
-# TITLE OF PROJECT
+# Gravity Ski
 
-AUTHOR NAME
+Juna Kim
 
-[View this project online](URL_FOR_THE_RUNNING_PROJECT)
+[View this project online](https://june2174.github.io/CART253/FinalProject/FinalProject/)
 
 ## Description
 
-This description should help the reader understand what the program is, anything they should know to be able to experience it (controls, special features, etc.), and what the desired user experience is. For example:
+Gravity Ski is a side-scrolling winter sports game made with p5.js, set in a surreal snowy world where the mountain has broken apart and gravity can be turned upside down. The skier rides forward on their own and keeps speeding up along the course. The player's only control is the SPACE key, which flips gravity so the skier can ride on the floor, on the ceiling, or on floating islands. You can flip as often as you like while touching a surface, but only once while in mid-air, so you have to time each flip to dodge rocks, trees and icicles, cross the gaps and reach the finish line. The game also has checkpoints, three lives, crystals to collect, and a rank (S/A/B/C) at the end based on your falls and crystals. Visual effects, such as a sky that changes color and snow that falls in the direction of gravity, make every flip feel like turning the world upside down.
+
+## Screenshot(s)
+
+![Image of project](../../Images/FinalProject.png)
 
 ## Attribution
 
-This bit should attribute any code, assets or other elements used taken from other sources. For example:
-
-> - This project uses [p5.js](https://p5js.org).
-> - The clown image is a capture of the clown from the Apple emoji character set.
-> - The barking sound effect is "single dog bark 1" by crazymonke9 from freesound.org: https://freesound.org/people/crazymonke9/sounds/418107/
-
-## License
-
-This bit could include the license you want to apply to your work. For example:
-
-> This project is licensed under a Creative Commons Attribution ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.en)) license with the exception of libraries and other components with their own licenses.
+- This project uses [p5.js](https://p5js.org).
