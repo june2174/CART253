@@ -2,8 +2,10 @@
  * GRAVITY SKI
  * Juna Kim
  * 
- * HOW EMBARRASSING! I HAVE NO DESCRIPTION OF MY PROJECT!
- * PLEASE REMOVE A GRADE FROM MY WORK IF IT'S GRADED!
+ * Gravity Ski Game
+ * 
+ * This is a skiing game where the player can flip gravity to ski on the ceiling or floor. 
+ * The player must avoid obstacles and collect crystals while racing to the finish line.
  */
 
 "use strict";
@@ -148,9 +150,11 @@ function draw() {
     drawCrystals();
     drawParticles();
     drawRings();
+    drawTrail();
     if (game.state !== 'dead') {
         drawSkier(player);   //draw the skier
     }
+    drawParticles();
     pop();
 
     drawFlakes(true);
@@ -303,6 +307,21 @@ function drawFlakes(front) {
 function updateGame() {
     if (game.state === 'play') {
         updatePlayer();
+        if (game.state === 'play' && player.grounded) {
+            if (random() < 0.7) {
+                particles.push({
+                    x: player.x - 10, y: player.y,
+                    vx: -player.vx * random(0.1, 0.4),
+                    vy: -player.g * random(0.5, 2),
+                    life: random(10, 25), max: 25,
+                    size: random(2, 4), col: [255, 255, 255]
+                });
+            }
+            if (frameCount % 2 === 0) trail.push({ x: player.x, y: player.y });
+        } else if (trail.length > 0 && trail[trail.length - 1] !== null) {
+            trail.push(null);
+        }
+        while (trail.length > 140) trail.shift();
     } else if (game.state === 'dead') {
         game.deadTimer--;
         if (game.deadTimer <= 0) {
@@ -795,4 +814,15 @@ function drawCrystals() {
     }
 }
 
-function kmh(v) { return Math.round(v * 12); } 
+function kmh(v) { return Math.round(v * 12); }
+
+function drawTrail() {
+    noFill();
+    for (let i = 1; i < trail.length; i++) {
+        const a = trail[i - 1], b = trail[i];
+        if (!a || !b) continue;
+        const trailAlpha = map(i, 0, trail.length, 0, 160);
+        stroke(150, 185, 225, trailAlpha); strokeWeight(2);
+        line(a.x - 6, a.y, b.x - 6, b.y);
+    }
+}
