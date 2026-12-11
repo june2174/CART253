@@ -108,6 +108,9 @@ function die(cause) {
 
 function setup() {
     createCanvas(W, H);
+    for (let i = 0; i < 160; i++) {
+        flakes.push({ x: random(W), y: random(H), z: random(0.3, 1), vy: 1, ph: random(TWO_PI) });
+    }
     newGame();
     game.state = 'title';
 }
@@ -119,6 +122,9 @@ function draw() {
 
     const targetX = player.x - PLAYER_SCREEN_X;
     cam.x += (targetX - cam.x) * 0.15;
+
+    updateFlakes();
+    drawFlakes(false);
 
     push();
     translate(-cam.x, 0);
@@ -132,6 +138,8 @@ function draw() {
         drawSkier(player);   //draw the skier
     }
     pop();
+
+    drawFlakes(true);
 
     drawUI();
     if (game.state === 'title') drawTitle();
@@ -248,6 +256,29 @@ function drawBgTrees(par) {
     }
     fill(222, 234, 246);
     rect(0, H - 50, W, 50);
+}
+
+function updateFlakes() {
+    const vx = (game.state === 'play') ? player.vx : 1.2;
+    for (const f of flakes) {
+        const targetVy = player.g * (0.5 + f.z * 1.6);
+        f.vy += (targetVy - f.vy) * 0.05;
+        f.y += f.vy;
+        f.x -= vx * f.z * 0.35 + sin(frameCount * 0.03 + f.ph) * 0.3;
+        if (f.x < -5) f.x += W + 10;
+        if (f.x > W + 5) f.x -= W + 10;
+        if (f.y > H + 5) f.y -= H + 10;
+        if (f.y < -5) f.y += H + 10;
+    }
+}
+
+function drawFlakes(front) {
+    noStroke();
+    for (const f of flakes) {
+        if (front !== (f.z >= 0.65)) continue;
+        fill(255, 255, 255, 150 + f.z * 100);
+        circle(f.x, f.y, 1.5 + f.z * 3);
+    }
 }
 
 function updateGame() {
