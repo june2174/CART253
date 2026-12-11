@@ -43,6 +43,8 @@ function newGame() {
     game = { state: 'play', lives: MAX_LIVES, crystals: 0, deaths: 0, topSpeed: 0, deadTimer: 0, deathCause: '', cp: { x: 60, y: topAt(start, 60), g: 1 } };
     player = newPlayer(game.cp.x, game.cp.y - 2, 1);
     cam.x = player.x - PLAYER_SCREEN_X;
+    particles = [];
+    rings = [];
 }
 
 function buildStage1() {
@@ -122,24 +124,41 @@ function draw() {
 
     const targetX = player.x - PLAYER_SCREEN_X;
     cam.x += (targetX - cam.x) * 0.15;
+    cam.shake *= 0.85;
+    flipFx = max(0, flipFx - 0.04);
 
     updateFlakes();
     drawFlakes(false);
 
     push();
-    translate(-cam.x, 0);
+    if (flipFx > 0) {
+        const k = sin(flipFx * PI);
+        translate(W / 2, H / 2);
+        scale(1 + k * 0.03, 1 - k * 0.14);
+        rotate(k * 0.03 * player.g);
+        translate(-W / 2, -H / 2);
+    }
+
+    translate(-cam.x + random(-cam.shake, cam.shake), random(-cam.shake, cam.shake));
 
     drawTerrain(); //draw the terrain
     drawFinish();
     drawCheckpoints();
     drawObstacles();
     drawCrystals();
+    drawParticles();
+    drawRings();
     if (game.state !== 'dead') {
         drawSkier(player);   //draw the skier
     }
     pop();
 
     drawFlakes(true);
+
+    if (flipFx > 0) {
+        noStroke();
+        fill(80, 150, 255, flipFx * 70);
+    }
 
     drawUI();
     if (game.state === 'title') drawTitle();
@@ -292,6 +311,7 @@ function updateGame() {
             else respawn();
         }
     }
+    if (game.state !== 'pause') updateEffects();
 }
 
 function updatePlayer() {
@@ -416,6 +436,46 @@ function tryFlip() {
     p.y -= p.g * 28;     //flip
     p.g *= -1;
     p.grounded = false;
+
+    flipFx = 1;
+    cam.shake = max(cam.shake, 5);
+    rings.push({ x: p.x, y: p.y - p.g * 15, r: 10, life: 1 });
+    for (let i = 0; i < 26; i++) {
+        const a = random(TWO_PI), sp = random(1.5, 5);
+        particles.push({
+            x: p.x, y: p.y, vx: cos(a) * sp, vy: sin(a) * sp,
+            life: random(20, 40), max: 40, size: random(2, 5), col: [90, 170, 255]
+        });
+    }
+    for (const f of flakes) f.vy += p.g * random(2, 6);
+}
+
+function updateEffects() {
+    for (const pt of particles) {
+        pt.x += pt.vx; pt.y += pt.vy;
+        pt.vx *= 0.96; pt.vy *= 0.96;
+        pt.life--;
+    }
+    particles = particles.filter(pt => pt.life > 0);
+    for (const r of rings) { r.r += 9; r.life -= 0.04; }
+    rings = rings.filter(r => r.life > 0);
+}
+
+function drawParticles() {
+    noStroke();
+    for (const pt of particles) {
+        fill(pt.col[0], pt.col[1], pt.col[2], 255 * (pt.life / pt.max));
+        circle(pt.x, pt.y, pt.size);
+    }
+}
+
+function drawRings() {
+    noFill();
+    for (const r of rings) {
+        stroke(110, 180, 255, r.life * 220);
+        strokeWeight(3 * r.life + 1);
+        circle(r.x, r.y, r.r * 2);
+    }
 }
 
 //landscape
