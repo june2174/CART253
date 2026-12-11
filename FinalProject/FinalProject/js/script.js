@@ -396,8 +396,41 @@ function drawTerrain() {
 }
 
 function drawUI() {
-    fill(0); noStroke(); textSize(16); textAlign(LEFT, TOP);
-    text('LIVES: ' + game.lives, 12, 12);
+    //lives + crystals + speed
+    noStroke(); fill(20, 30, 60, 110);
+    rect(12, 12, 250, 56, 10);
+    fill(255, 90, 100); textSize(18); textAlign(LEFT, CENTER);
+    text('♥'.repeat(game.lives), 24, 30);
+    fill(150, 230, 255); quad(30, 44, 36, 51, 30, 58, 24, 51);
+    fill(255); textSize(14);
+    text(game.crystals + ' / ' + crystals.length, 44, 51);
+    text(kmh(player.vx) + ' km/h', 140, 51);
+
+    //gravity + airflip
+    fill(20, 30, 60, 110); rect(W - 130, 12, 118, 68, 10);
+    fill(255); textAlign(CENTER, CENTER); textSize(11);
+    text('GRAVITY', W - 90, 24);
+    push();
+    translate(W - 90, 54);
+    rotate(player.g === 1 ? 0 : PI);
+    fill(110, 180, 255);
+    triangle(-11, 2, 11, 2, 0, 16);
+    rect(-4, -14, 8, 17);
+    pop();
+    fill(player.grounded || player.airFlip ? color(110, 230, 180) : color(255, 255, 255, 60));
+    circle(W - 32, 54, 12);
+    fill(255); textSize(9); text('AIR', W - 32, 40);
+
+    //progress bar
+    const bx = 200, bw = 400, by = H - 22;
+    const prog = constrain(player.x / FINISH_X, 0, 1);
+    fill(20, 30, 60, 90); rect(bx, by, bw, 8, 4);
+    fill(110, 180, 255); rect(bx, by, bw * prog, 8, 4);
+    for (const cp of checkpoints) {
+        fill(cp.reached ? color(255, 205, 70) : color(255, 255, 255, 160));
+        circle(bx + bw * cp.x / FINISH_X, by + 4, 9);
+    }
+    fill(255); circle(bx + bw * prog, by + 4, 12);
 }
 
 function drawTitle() {
@@ -557,8 +590,23 @@ function drawFinish() {
 function drawClear() {
     fill(0, 0, 0, 150); rect(0, 0, W, H);
     fill(255); textAlign(CENTER, CENTER);
-    textSize(44); text('STAGE CLEAR!', W / 2, H / 2 - 20);
-    textSize(18); text('Click or press ENTER to play again', W / 2, H / 2 + 30);
+    textSize(44); text('STAGE CLEAR!', W / 2, H / 2 - 90);
+    textSize(17);
+    text('Top speed  ' + kmh(game.topSpeed) + ' km/h', W / 2, H / 2 - 30);
+    text('Crystals  ' + game.crystals + ' / ' + crystals.length, W / 2, H / 2);
+    text('Falls  ' + game.deaths, W / 2, H / 2 + 30);
+
+    const ratio = game.crystals / crystals.length;   // 크리스탈 비율 0~1
+    let rank;
+    if (game.deaths === 0 && ratio > 0.8) rank = 'S';
+    else if (game.deaths <= 1 && ratio > 0.5) rank = 'A';
+    else if (game.deaths <= 3) rank = 'B';
+    else rank = 'C';
+
+    fill(255, 200, 60); textSize(26);
+    text('RANK  ' + rank, W / 2, H / 2 + 72);
+    fill(255); textSize(15);
+    text('Click or press ENTER to play again', W / 2, H / 2 + 110);
 }
 
 function startIfWaiting() {
