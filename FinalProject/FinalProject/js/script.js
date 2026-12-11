@@ -23,15 +23,16 @@ let slabs = [];
 let game;
 let obstacles = [];
 let checkpoints = [];
+let crystals = [];
 
 function newPlayer(x, y, g = 1) {
-    return { x: x, y: y, vx: 5, vy: 0, g: g, grounded: false, airFlip: true, angle: 0 };
+    return { x: x, y: y, vx: speedAt(x), vy: 0, g: g, grounded: false, airFlip: true, angle: 0 };
 }
 
 function newGame() {
     buildStage1();
     const start = slabs[0];
-    game = { state: 'play', lives: MAX_LIVES, deadTimer: 0, deathCause: '', cp: { x: 60, y: topAt(start, 60), g: 1 } };
+    game = { state: 'play', lives: MAX_LIVES, crystals: 0, deaths: 0, topSpeed: 0, deadTimer: 0, deathCause: '', cp: { x: 60, y: topAt(start, 60), g: 1 } };
     player = newPlayer(game.cp.x, game.cp.y - 2, 1);
     cam.x = player.x - PLAYER_SCREEN_X;
 }
@@ -40,22 +41,28 @@ function buildStage1() {
     slabs = [];
     obstacles = [];
     checkpoints = [];
+    crystals = [];
 
     // 1. Starting slope
     const f1 = floorPath([[-400, 250], [300, 270], [800, 330], [1500, 390]]);
+    crystalsAlong(f1, 500, 1300, 160, 'top', 30);
 
     // 2. The first inversion
     const c1 = ceilPath([[1150, 110], [1700, 90], [2300, 75], [2750, 70]]);
+    crystalsAlong(c1, 1500, 2200, 175, 'bottom', 30);
     onBottom(c1, 2560, 'rock');
     const f2 = floorPath([[2300, 330], [2900, 370], [3600, 410]]);
     checkpoints.push({ x: 2480, group: f2, reached: false });
+    crystalsAlong(f2, 2650, 3250, 200, 'top', 30);
     onTop(f2, 3420, 'tree');
 
     // 3. Floating forest
     const c2 = ceilPath([[3150, 80], [3550, 70], [3950, 85]]);
+    crystalsAlong(c2, 3350, 3800, 150, 'bottom', 30);
     const a = floating(3800, 4350, 250, 255, 30);
     onTop(a, 4250, 'tree');
     const c3 = ceilPath([[4100, 70], [4450, 75], [4800, 95]]);
+    crystalsAlong(c3, 4250, 4600, 175, 'bottom', 30);
     onBottom(c3, 4720, 'icicle');
     const b = floating(4550, 5100, 265, 245, 30);
     checkpoints.push({ x: 4660, group: b, reached: false });
@@ -63,14 +70,17 @@ function buildStage1() {
 
     // 4. The upside-down mountain
     const c4 = ceilPath([[4950, 95], [5300, 60], [5600, 140], [5900, 70], [6050, 110]]);
+    crystalsAlong(c4, 5100, 5900, 100, 'bottom', 28);
     const c = floating(5850, 6350, 300, 300, 30);
     checkpoints.push({ x: 5990, group: c, reached: false });
     onBottom(c, 6100, 'icicle');
     const c5 = ceilPath([[6200, 100], [6600, 60], [7000, 150], [7300, 80]]);
+    crystalsAlong(c5, 6300, 6900, 120, 'bottom', 28);
     onBottom(c5, 7160, 'rock');
 
     // 5. Final jump
     const f6 = floorPath([[6900, 380], [7400, 400], [8200, 400], [8700, 400]]);
+    crystalAt(7050, 300); crystalAt(7120, 330); crystalAt(7190, 350);
 }
 
 function respawn() {
@@ -85,6 +95,7 @@ function die(cause) {
     game.state = 'dead';
     game.deadTimer = 70;
     game.deathCause = cause;
+    game.deaths++;
 }
 
 function setup() {
@@ -107,6 +118,7 @@ function draw() {
     drawFinish();
     drawCheckpoints();
     drawObstacles();
+    drawCrystals();
     if (game.state !== 'dead') {
         drawSkier(player);   //draw the skier
     }
@@ -279,6 +291,14 @@ function updatePlayer() {
         }
     }
 
+    for (const c of crystals) {
+        if (c.got) continue;
+        if (dist(cx, cy, c.x, c.y) < 26) {   // 원끼리 거리로 판정
+            c.got = true;
+            game.crystals++;
+        }
+    }
+
     for (const cp of checkpoints) {
         if (!cp.reached && p.grounded && p.x >= cp.x && cp.group.includes(p.surf)) {
             cp.reached = true;
@@ -445,6 +465,18 @@ function onBottom(group, x, type) {
     obstacles.push({ type: type, x: x, y: botAt(s, x), dir: 1 });
 }
 
+function crystalAt(x, y) {
+    crystals.push({ x: x, y: y, got: false });
+}
+
+function crystalsAlong(group, x1, x2, step, side, off) {
+    for (let x = x1; x <= x2; x += step) {
+        const s = slabAt(group, x);
+        if (side === 'top') crystalAt(x, topAt(s, x) - off);
+        else crystalAt(x, botAt(s, x) + off);
+    }
+}
+
 function obstacleRect(o) {
     const len = (o.type === 'tree') ? 64 : 44;
     const hw = (o.type === 'tree') ? 15 : 16;
@@ -547,3 +579,19 @@ function speedAt(x) {
     }
     return SPEED[SPEED.length - 1][1];
 }
+
+function drawCrystals() {
+    for (const c of crystals) {
+        if (c.got) continue;
+        const y = c.y + sin(frameCount * 0.1 + c.x) * 4;
+        push();
+        translate(c.x, y);
+        noStroke();
+        fill(130, 220, 255, 60); circle(0, 0, 30);
+        fill(150, 230, 255); quad(0, -11, 7, 0, 0, 11, -7, 0);
+        fill(255, 255, 255, 200); quad(0, -11, 3, -2, 0, 4, -3, -2);
+        pop();
+    }
+}
+
+function kmh(v) { return Math.round(v * 12); } 
