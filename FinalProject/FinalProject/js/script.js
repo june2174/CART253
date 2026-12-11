@@ -15,6 +15,7 @@ const GRAVITY = 0.55;
 const MAX_FALL = 13;
 const MAX_LIVES = 3;
 const FINISH_X = 7900;
+const SPEED = [[0, 4.2], [1300, 5.0], [2500, 5.6], [3700, 4.8], [4900, 5.2], [5400, 6.8], [6100, 6.2], [7000, 7.2], [7900, 7.8]];
 
 let cam = { x: 0 };
 let player;
@@ -24,7 +25,7 @@ let obstacles = [];
 let checkpoints = [];
 
 function newPlayer(x, y, g = 1) {
-    return { x: x, y: y, vx: 5, vy: 0, g: 1, grounded: false, airFlip: true, angle: 0 };
+    return { x: x, y: y, vx: 5, vy: 0, g: g, grounded: false, airFlip: true, angle: 0 };
 }
 
 function newGame() {
@@ -102,16 +103,10 @@ function draw() {
     push();
     translate(-cam.x, 0);
 
-    //reference point
-    stroke(100);
-    for (let x = 0; x < 5000; x += 200) {
-        line(x, 400, x, 350);
-        noStroke(); fill(80);
-        text(x, x + 4, 345);
-        stroke(100);
-    }
-
     drawTerrain(); //draw the terrain
+    drawFinish();
+    drawCheckpoints();
+    drawObstacles();
     if (game.state !== 'dead') {
         drawSkier(player);   //draw the skier
     }
@@ -122,6 +117,7 @@ function draw() {
     if (game.state === 'dead') drawDeadMsg();
     if (game.state === 'gameover') drawGameOver();
     if (game.state === 'pause') drawPause();
+    if (game.state === 'clear') drawClear();
 }
 
 function drawSkier(p) {
@@ -195,6 +191,20 @@ function updateGame() {
 
 function updatePlayer() {
     const p = player;
+
+    const target = speedAt(p.x);
+    p.vx += (target - p.vx) * 0.04;
+
+    if (p.grounded) {
+        const s = p.surf;
+        const slope = (p.g === 1)
+            ? (s.t2 - s.t1) / (s.x2 - s.x1)
+            : (s.b2 - s.b1) / (s.x2 - s.x1);
+        p.vx += slope * p.g * 0.25;
+    }
+    p.vx = constrain(p.vx, 2.2, 11);
+    game.topSpeed = max(game.topSpeed, p.vx);
+
     p.vy += p.g * GRAVITY;
     p.vy = constrain(p.vy, -MAX_FALL, MAX_FALL);
 
@@ -259,6 +269,24 @@ function updatePlayer() {
         die('You fall!')
         return;
     }
+
+    const cx = p.x, cy = p.y - p.g * 16, cr = 11;
+    for (const o of obstacles) {
+        if (abs(o.x - cx) > 80) continue;
+        if (hitObstacle(o, cx, cy, cr)) {
+            die('You hit a ' + o.type + '!');
+            return;
+        }
+    }
+
+    for (const cp of checkpoints) {
+        if (!cp.reached && p.grounded && p.x >= cp.x && cp.group.includes(p.surf)) {
+            cp.reached = true;
+            game.cp = { x: p.x, y: p.y, g: p.g };
+        }
+    }
+
+    if (p.x >= FINISH_X) game.state = 'clear';
 }
 
 function tryFlip() {
@@ -378,15 +406,6 @@ function drawPause() {
     text('PAUSED', W / 2, H / 2);
 }
 
-//Start new game if the game is in title or gameover state
-function startIfWaiting() {
-    if (game.state === 'title' || game.state === 'gameover') {
-        newGame();
-        return true;
-    }
-    return false;
-}
-
 function mousePressed() {
     startIfWaiting();
 }
@@ -443,4 +462,88 @@ function hitObstacle(o, cx, cy, cr) {
     const nx = constrain(cx, x1, x2);
     const ny = constrain(cy, y1, y2);
     return dist(cx, cy, nx, ny) < cr;
+}
+
+function drawObstacles() {
+    for (const o of obstacles) {
+        push();
+        translate(o.x, o.y);
+        if (o.dir === 1) scale(1, -1);
+        noStroke();
+        if (o.type === 'rock') {
+            fill(95, 100, 115);
+            ellipse(0, -16, 44, 34);
+            fill(255);
+            ellipse(-4, -28, 22, 10);
+        } else if (o.type === 'tree') {
+            fill(110, 80, 60); rect(-4, -14, 8, 14);
+            fill(35, 75, 70);
+            triangle(-18, -12, 18, -12, 0, -40);
+            triangle(-15, -28, 15, -28, 0, -52);
+            triangle(-11, -42, 11, -42, 0, -66);
+        } else if (o.type === 'icicle') {
+            fill(170, 220, 255);
+            triangle(-16, 0, -6, 0, -11, -34);
+            triangle(-7, 0, 7, 0, 0, -44);
+            triangle(6, 0, 16, 0, 11, -28);
+        }
+        pop();
+    }
+}
+
+function drawCheckpoints() {
+    for (const cp of checkpoints) {
+        const y = topAt(slabAt(cp.group, cp.x), cp.x);
+        stroke(80); strokeWeight(3);
+        line(cp.x, y, cp.x, y - 56);                       // 깃대
+        noStroke();
+        fill(cp.reached ? color(255, 205, 70) : color(235, 80, 90));
+        triangle(cp.x, y - 56, cp.x + 28, y - 48, cp.x, y - 40);   // 깃발
+        strokeWeight(1);
+    }
+}
+
+function drawFinish() {
+    const x = FINISH_X, y = 400;
+    stroke(60); strokeWeight(5);
+    line(x - 60, y, x - 60, y - 130);
+    line(x + 60, y, x + 60, y - 130);
+    noStroke();
+    const sz = 12;
+    for (let i = 0; i < 10; i++) {
+        for (let j = 0; j < 3; j++) {
+            fill((i + j) % 2 === 0 ? 30 : 255);
+            rect(x - 60 + i * sz, y - 150 + j * sz, sz, sz);
+        }
+    }
+    fill(255, 80, 90);
+    textAlign(CENTER, CENTER); textSize(14);
+    text('FINISH', x, y - 165);
+    strokeWeight(1);
+}
+
+function drawClear() {
+    fill(0, 0, 0, 150); rect(0, 0, W, H);
+    fill(255); textAlign(CENTER, CENTER);
+    textSize(44); text('STAGE CLEAR!', W / 2, H / 2 - 20);
+    textSize(18); text('Click or press ENTER to play again', W / 2, H / 2 + 30);
+}
+
+function startIfWaiting() {
+    if (game.state === 'title' || game.state === 'gameover' || game.state === 'clear') {
+        newGame();
+        return true;
+    }
+    return false;
+}
+
+function speedAt(x) {
+    if (x <= SPEED[0][0]) return SPEED[0][1];
+
+    for (let i = 0; i < SPEED.length - 1; i++) {
+        const [xa, va] = SPEED[i];
+        const [xb, vb] = SPEED[i + 1];
+        if (x <= xb) return va + (vb - va) * (x - xa) / (xb - xa);
+    }
+    return SPEED[SPEED.length - 1][1];
 }
