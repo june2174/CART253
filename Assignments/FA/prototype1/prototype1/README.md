@@ -2,7 +2,7 @@
 
 Juna Kim
 
-[View this project online](URL_FOR_THE_RUNNING_PROJECT)
+[View this project online](https://june2174.github.io/CART253/Assignments/FA/prototype1/prototype1/)
 
 ## Description
 
