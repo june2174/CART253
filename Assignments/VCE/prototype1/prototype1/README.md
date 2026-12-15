@@ -1,4 +1,4 @@
-# TITLE OF PROJECT
+# Popping Circle
 
 Juna Kim
 
