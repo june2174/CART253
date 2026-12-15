@@ -1,8 +1,8 @@
 /**
- * Title of Project
+ * Popping Circle
  * Juna Kim
  * 
- * Popping Circle
+ * Pop circle as you click it
  */
 
 "use strict";
