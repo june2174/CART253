@@ -10,7 +10,7 @@ Juna Kim
 
 ## Screenshot(s)
 
-![Image of a clown face](../../../../Images/VCE-prototype2.png)
+![Image](../../../../Images/VCE-prototype2.png)
 
 ## Attribution
 
