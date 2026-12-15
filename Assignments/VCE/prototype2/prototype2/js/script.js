@@ -2,8 +2,7 @@
  * Bouncing Square
  * Juna Kim
  * 
- * HOW EMBARRASSING! I HAVE NO DESCRIPTION OF MY PROJECT!
- * PLEASE REMOVE A GRADE FROM MY WORK IF IT'S GRADED!
+ * Square bounces around the canvas and interacts with a center band
  */
 
 "use strict";
